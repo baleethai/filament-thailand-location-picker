@@ -18,6 +18,7 @@ class ThailandServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+        $this->loadJsonTranslationsFrom(__DIR__.'/../resources/lang');
 
         if ($this->app->runningInConsole()) {
             $this->publishes([
@@ -27,6 +28,10 @@ class ThailandServiceProvider extends ServiceProvider
             $this->publishes([
                 __DIR__.'/../database/migrations' => database_path('migrations'),
             ], 'thailand-plugin-migrations');
+
+            $this->publishes([
+                __DIR__.'/../resources/lang' => lang_path('vendor/thailand-plugin'),
+            ], 'thailand-plugin-translations');
 
             $this->commands([
                 SeedThailandLocationsCommand::class,

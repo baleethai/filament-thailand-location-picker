@@ -6,6 +6,7 @@ use Baleethai\ThailandPlugin\Models\Geo;
 use Baleethai\ThailandPlugin\Models\Province;
 use Baleethai\ThailandPlugin\Models\Subdistrict;
 use Baleethai\ThailandPlugin\Tests\Fixtures\TestLocationForm;
+use Baleethai\ThailandPlugin\Tests\Fixtures\TestLocationFormWithoutGeo;
 use Baleethai\ThailandPlugin\Tests\Fixtures\TestRecord;
 use Livewire\Livewire;
 
@@ -101,6 +102,36 @@ it('lets the auto-filled zip code be overridden manually', function () {
         ->assertSet('data.zip_code', $subdistrict->zip_code)
         ->set('data.zip_code', '99999')
         ->assertSet('data.zip_code', '99999');
+});
+
+it('shows the region field by default', function () {
+    Livewire::test(TestLocationForm::class)
+        ->assertSee(__('Region'));
+});
+
+it('hides the region field when geoEnabled(false) is set on the component', function () {
+    Livewire::test(TestLocationFormWithoutGeo::class)
+        ->assertSuccessful()
+        ->assertDontSee(__('Region'));
+});
+
+it('hides the region field when the enable_geo config is disabled', function () {
+    config()->set('thailand-plugin.enable_geo', false);
+
+    Livewire::test(TestLocationForm::class)
+        ->assertSuccessful()
+        ->assertDontSee(__('Region'));
+});
+
+it('still filters province options by geo when geo is disabled but a geo id is set programmatically', function () {
+    $centralGeo = Geo::where('name_th', 'ภาคกลาง')->firstOrFail();
+    $bangkok = Province::where('name_th', 'กรุงเทพมหานคร')->firstOrFail();
+
+    Livewire::test(TestLocationFormWithoutGeo::class)
+        ->set('data.province_id', $bangkok->id)
+        ->assertSet('data.province_id', $bangkok->id);
+
+    expect(Province::where('geo_id', $centralGeo->id)->pluck('id'))->toContain($bangkok->id);
 });
 
 it('persists address lines and zip code to the database', function () {

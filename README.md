@@ -11,7 +11,8 @@ FilamentPHP v5 plugin สำหรับเลือกที่อยู่ใ�
 - Cascading select 4 ระดับ: ภาค → จังหวัด → อำเภอ → ตำบล (reactive ด้วย Livewire, กรองตัวเลือกอัตโนมัติเมื่อระดับก่อนหน้าถูกเลือก)
 - ข้อมูลที่อยู่ครบทั้งประเทศ พร้อมใช้ทันทีผ่าน `php artisan thailand:seed` (6 ภาค, 77 จังหวัด, 930 อำเภอ, 7,452 ตำบล)
 - เติมรหัสไปรษณีย์ให้อัตโนมัติเมื่อเลือกตำบล
-- รองรับสองภาษา (`th` / `en`) ตั้งค่าได้ทั้งระดับ global และรายฟิลด์
+- รองรับสองภาษา (`th` / `en`) ตั้งค่าได้ทั้งระดับ global และรายฟิลด์ พร้อมคำแปล label ของฟิลด์ให้ทั้ง `en`/`th` ในตัว (publish แก้ไขเองได้)
+- เปิด/ปิดฟิลด์ ภาค (Region) ได้ทั้งระดับ global (config) และรายฟิลด์
 - Component สำเร็จรูป `ThailandLocation` (ที่อยู่ + 4 dropdown + รหัสไปรษณีย์ในตัวเดียว) หรือใช้ select แต่ละตัวแยกกันเพื่อคุมเลย์เอาต์เอง
 - Table column `ThailandLocationColumn` แสดงที่อยู่แบบเต็ม (ตำบล, อำเภอ, จังหวัด, ภาค) จาก relationship เดียว พร้อม eager loading ป้องกัน N+1
 - ชื่อตารางและชื่อฟิลด์ configurable ผ่าน `config/thailand-plugin.php`
@@ -104,6 +105,13 @@ ThailandLocation::make()
     ->locale('en'),
 ```
 
+ปิดฟิลด์ ภาค (Region) ทิ้งไปได้ทั้งแบบรายฟิลด์ หรือตั้ง default ผ่าน config:
+
+```php
+ThailandLocation::make()
+    ->geoEnabled(false),
+```
+
 ### 2. ใช้ select แยกทีละตัว — คุม layout เอง
 
 ใช้เมื่อไม่ต้องการ address line / zip code ในตัว หรือต้องการจัดวางเอง โดยแต่ละ select ต้องบอกว่าอ้างอิงฟิลด์ระดับก่อนหน้าชื่ออะไร:
@@ -156,6 +164,16 @@ ThailandLocation::make()->locale('en');
 ThailandLocationColumn::make('subdistrict_id')->locale('en');
 ```
 
+Locale ข้างบนนี้ควบคุมว่าจะดึงชื่อจากคอลัมน์ `name_th` หรือ `name_en` (ข้อมูลในฐานข้อมูล) — คนละส่วนกับภาษาที่ label ของฟิลด์ (เช่น "Region", "Province") แสดงผล ซึ่งมาจาก app locale (`App::getLocale()`) ของโปรเจกต์ตามปกติ แพ็กเกจนี้มีคำแปลให้ทั้ง `en` และ `th` ในตัว ถ้าต้องการแก้ไขคำแปลเอง ให้ publish ไฟล์ translation ออกมา:
+
+```bash
+php artisan vendor:publish --tag="thailand-plugin-translations"
+```
+
+### เปิด/ปิดฟิลด์ ภาค (Region)
+
+ปิดใช้งานฟิลด์ ภาค ทั้งโปรเจกต์ได้ผ่าน config, หรือ override เป็นรายฟิลด์ด้วย `->geoEnabled(false)` (ดูตัวอย่างในหัวข้อก่อนหน้า) เมื่อปิดใช้งาน `ProvinceSelect` จะแสดงทุกจังหวัดโดยไม่กรองตามภาค
+
 ## Configuration
 
 ```php
@@ -173,6 +191,9 @@ return [
 
     // 'th' | 'en'
     'locale' => 'th',
+
+    // Show/hide the Region (Geo) select in the ThailandLocation component.
+    'enable_geo' => true,
 ];
 ```
 

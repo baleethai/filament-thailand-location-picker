@@ -32,6 +32,8 @@ class ThailandLocation extends Group
 
     protected bool|Closure $isDisabled = false;
 
+    protected bool|Closure|null $isGeoEnabled = null;
+
     public static function make(array|Closure $schema = []): static
     {
         $static = parent::make();
@@ -56,6 +58,7 @@ class ThailandLocation extends Group
         $required = $this->evaluate($this->isRequired);
         $disabled = $this->evaluate($this->isDisabled);
         $locale = $this->evaluate($this->locale);
+        $geoEnabled = $this->evaluate($this->isGeoEnabled) ?? config('thailand-plugin.enable_geo', true);
 
         return [
             TextInput::make($addressLine1Field)
@@ -71,19 +74,21 @@ class ThailandLocation extends Group
                 ->disabled($disabled)
                 ->columnSpanFull(),
 
-            GeoSelect::make($geoField)
-                ->searchable($searchable)
-                ->required($required)
-                ->disabled($disabled)
-                ->locale($locale)
-                ->afterStateUpdated(function (Set $set) use ($provinceField, $districtField, $subdistrictField): void {
-                    $set($provinceField, null);
-                    $set($districtField, null);
-                    $set($subdistrictField, null);
-                }),
+            ...($geoEnabled ? [
+                GeoSelect::make($geoField)
+                    ->searchable($searchable)
+                    ->required($required)
+                    ->disabled($disabled)
+                    ->locale($locale)
+                    ->afterStateUpdated(function (Set $set) use ($provinceField, $districtField, $subdistrictField): void {
+                        $set($provinceField, null);
+                        $set($districtField, null);
+                        $set($subdistrictField, null);
+                    }),
+            ] : []),
 
             ProvinceSelect::make($provinceField)
-                ->geoField($geoField)
+                ->geoField($geoEnabled ? $geoField : null)
                 ->searchable($searchable)
                 ->required($required)
                 ->disabled($disabled)
@@ -183,6 +188,13 @@ class ThailandLocation extends Group
     public function disabled(bool|Closure $condition = true): static
     {
         $this->isDisabled = $condition;
+
+        return $this;
+    }
+
+    public function geoEnabled(bool|Closure $condition = true): static
+    {
+        $this->isGeoEnabled = $condition;
 
         return $this;
     }

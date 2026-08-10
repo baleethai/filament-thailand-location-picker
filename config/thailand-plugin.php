@@ -12,4 +12,7 @@ return [
 
     // 'th' | 'en'
     'locale' => 'th',
+
+    // Show/hide the Region (Geo) select in the ThailandLocation component.
+    'enable_geo' => true,
 ];
